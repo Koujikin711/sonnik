@@ -755,7 +755,7 @@ function SymbolPage({
   )
 }
 
-const APP_VERSION = '0.2.58'
+const APP_VERSION = '0.2.59'
 
 function cleanBodyCatalog(data: BodyCatalog): BodyCatalog {
   return {
