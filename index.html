@@ -31,31 +31,56 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;1,14..32,400&display=swap" rel="stylesheet" />
     <title>Сонник</title>
-    <script type="module" crossorigin src="/sonnik/assets/index-BHDdKm5k.js"></script>
+    <script type="module" crossorigin src="/sonnik/assets/index-uZLZs6X_.js"></script>
     <link rel="stylesheet" crossorigin href="/sonnik/assets/index-BgKtEW2K.css">
   </head>
   <body>
     <div id="root"></div>
     <script>
       (function () {
-        var BUILD = '0.2.58'
+        var BUILD = '0.2.59'
+        var KEY = 'sonnik-build'
+        var needReload = false
         try {
-          if (window.caches) {
-            caches.keys().then(function (keys) {
-              return Promise.all(keys.map(function (k) { return caches.delete(k) }))
-            })
-          }
-          if (localStorage.getItem('sonnik-build') !== BUILD) {
-            localStorage.setItem('sonnik-build', BUILD)
+          if (localStorage.getItem(KEY) !== BUILD) {
+            needReload = true
+            localStorage.setItem(KEY, BUILD)
             sessionStorage.removeItem('sonnik-v')
           }
         } catch (e) {}
-        if (!('serviceWorker' in navigator)) return
-        navigator.serviceWorker.getRegistration('/sonnik/').then(function (reg) {
-          if (reg || navigator.serviceWorker.controller) {
-            return navigator.serviceWorker.register('/sonnik/sw.js')
-          }
-        }).catch(function () {})
+
+        function clearCaches() {
+          if (!window.caches) return Promise.resolve()
+          return caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k) }))
+          })
+        }
+
+        function killWorkers() {
+          if (!('serviceWorker' in navigator)) return Promise.resolve()
+          return navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (reg) { return reg.unregister() }))
+          })
+        }
+
+        clearCaches()
+          .then(killWorkers)
+          .then(function () {
+            if (!needReload) {
+              if (!('serviceWorker' in navigator)) return
+              return navigator.serviceWorker.getRegistration('/sonnik/').then(function (reg) {
+                if (reg || navigator.serviceWorker.controller) {
+                  return navigator.serviceWorker.register('/sonnik/sw.js')
+                }
+              })
+            }
+            if (sessionStorage.getItem('sonnik-hard-reload') === BUILD) return
+            sessionStorage.setItem('sonnik-hard-reload', BUILD)
+            var url = location.href.split('#')[0]
+            var sep = url.indexOf('?') >= 0 ? '&' : '?'
+            location.replace(url.split('?')[0] + sep + 'v=' + BUILD.replace(/\./g, '') + location.hash)
+          })
+          .catch(function () {})
       })()
     </script>
   </body>
